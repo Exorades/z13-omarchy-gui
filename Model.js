@@ -15,6 +15,17 @@ var colorPresets = [
   { name: "White", value: "FFFFFF" }
 ]
 
+var highTdpFanFloor = [
+  { temp: 30, pwm: 127 },
+  { temp: 40, pwm: 127 },
+  { temp: 50, pwm: 140 },
+  { temp: 60, pwm: 165 },
+  { temp: 65, pwm: 190 },
+  { temp: 70, pwm: 215 },
+  { temp: 75, pwm: 235 },
+  { temp: 80, pwm: 255 }
+]
+
 function parseJson(value, fallback) {
   try {
     var parsed = JSON.parse(String(value || ""))
@@ -110,6 +121,31 @@ function normalizeCurve(points) {
     var minPwm = i === 0 ? 0 : result[i - 1].pwm
     var pwm = clampInt(point.pwm, minPwm, 255, fallbackPwm)
     result.push({ temp: temp, pwm: pwm })
+  }
+  return result
+}
+
+function fanFloorPwmAt(temp) {
+  var value = Number(temp)
+  if (!isFinite(value) || value <= highTdpFanFloor[0].temp) return highTdpFanFloor[0].pwm
+  for (var i = 1; i < highTdpFanFloor.length; i++) {
+    var high = highTdpFanFloor[i]
+    if (value > high.temp) continue
+    var low = highTdpFanFloor[i - 1]
+    var span = high.temp - low.temp
+    if (span <= 0) return high.pwm
+    return low.pwm + Math.floor((high.pwm - low.pwm) * (value - low.temp) / span)
+  }
+  return highTdpFanFloor[highTdpFanFloor.length - 1].pwm
+}
+
+function applyFanFloor(points) {
+  var result = normalizeCurve(points)
+  for (var i = 0; i < result.length; i++) {
+    result[i] = {
+      temp: result[i].temp,
+      pwm: Math.max(result[i].pwm, fanFloorPwmAt(result[i].temp))
+    }
   }
   return result
 }

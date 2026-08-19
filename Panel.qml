@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "Model.js" as Model
+import "components" as Components
 
 Panel {
   id: root
@@ -16,6 +17,13 @@ Panel {
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property bool showProfileLabel: settings && settings.showProfileLabel === true
   readonly property string profileText: Model.profileLabel(z13.profile)
+  property string currentPage: "power"
+  readonly property var pageOptions: [
+    { value: "power", label: "Power" },
+    { value: "tuning", label: "Tuning" },
+    { value: "lighting", label: "Lighting" },
+    { value: "health", label: "Health" }
+  ]
   readonly property string statusLine: {
     if (!z13.installed) return "z13ctl is not installed"
     if (!z13.daemonAvailable) return z13.lastError || "z13ctl daemon unavailable"
@@ -26,9 +34,11 @@ Panel {
   implicitHeight: button.implicitHeight
 
   onOpenedChanged: if (opened) z13.refresh()
+  onCurrentPageChanged: if (panelFlick) panelFlick.contentY = 0
 
   Service {
     id: z13
+    panelOpen: root.opened
     onGuiToggleRequested: root.toggle()
   }
 
@@ -41,6 +51,13 @@ Panel {
     function toggle(): void { root.toggle() }
     function refresh(): string { z13.refresh(); return "ok" }
     function status(): string { return root.statusLine }
+    function openPage(page: string): string {
+      var value = String(page || "").toLowerCase()
+      if (["power", "tuning", "lighting", "health"].indexOf(value) < 0) return "unknown page"
+      root.currentPage = value
+      root.open()
+      return "ok"
+    }
   }
 
   BarIconButton {
@@ -71,10 +88,12 @@ Panel {
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
+      blocked: powerPage.inputActive || tuningPage.inputActive || lightingPage.inputActive
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Flickable {
+        id: panelFlick
         anchors.fill: parent
         contentWidth: width
         contentHeight: contentColumn.implicitHeight
@@ -103,97 +122,67 @@ Panel {
             }
           }
 
-          PanelSeparator { foreground: root.foreground }
-
-          PanelSectionHeader {
-            text: "LIVE STATUS"
+          ButtonGroup {
+            width: parent.width
+            options: root.pageOptions
+            value: root.currentPage
             foreground: root.foreground
+            background: Color.background
+            accent: Color.accent
             fontFamily: root.fontFamily
+            onChanged: function(next) { root.currentPage = next }
           }
-
-          InfoRow { label: "Profile"; value: root.profileText }
-          InfoRow { label: "Power source"; value: z13.powerSource }
-          InfoRow { label: "APU temperature"; value: z13.temperature > 0 ? z13.temperature + "°C" : "—" }
-          InfoRow { label: "Fan speed"; value: z13.fanRPM >= 0 ? z13.fanRPM + " RPM" : "—" }
-          InfoRow { label: "TDP"; value: Number(z13.tdp.pl1_spl || 0) + " / " + Number(z13.tdp.pl2_sppt || 0) + " / " + Number(z13.tdp.fppt || 0) + " W" }
-          InfoRow { label: "Charge limit"; value: z13.batteryLimit > 0 ? z13.batteryLimit + "%" : "—" }
-
-          PanelSeparator { foreground: root.foreground }
-
-          PanelSectionHeader {
-            text: "HEALTH"
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-          }
-
-          InfoRow { label: "z13ctl"; value: z13.installed ? "v" + z13.version : "Missing" }
-          InfoRow { label: "Daemon"; value: z13.daemonAvailable ? "Connected" : "Unavailable" }
-          InfoRow { label: "Keyboard"; value: z13.hasKeyboard ? "Ready" : (z13.permissionDenied ? "Permission denied" : "Not found") }
-          InfoRow { label: "Lightbar"; value: z13.hasLightbar ? "Ready" : (z13.permissionDenied ? "Permission denied" : "Not found") }
-          InfoRow { label: "Undervolt"; value: z13.undervoltAvailable ? "Available" : "Unavailable" }
 
           Text {
             width: parent.width
-            visible: z13.lastError !== ""
-            text: z13.lastError
-            color: bar ? bar.urgent : Color.urgent
+            visible: z13.actionStatus !== "" || z13.lastError !== ""
+            text: z13.actionStatus !== "" ? z13.actionStatus : z13.lastError
+            color: z13.lastError !== "" ? (bar ? bar.urgent : Color.urgent) : root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
             wrapMode: Text.Wrap
           }
 
-          Row {
+          PanelSeparator { foreground: root.foreground }
+
+          Components.PowerPage {
+            id: powerPage
             width: parent.width
-            spacing: Style.space(8)
+            service: z13
+            bar: root.bar
+            visible: root.currentPage === "power"
+            height: visible ? implicitHeight : 0
+          }
 
-            Button {
-              width: (parent.width - parent.spacing) / 2
-              text: z13.refreshing ? "Refreshing…" : "Refresh"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              bordered: true
-              enabled: !z13.refreshing
-              onClicked: z13.refresh()
-            }
+          Components.TuningPage {
+            id: tuningPage
+            width: parent.width
+            service: z13
+            bar: root.bar
+            visible: root.currentPage === "tuning"
+            height: visible ? implicitHeight : 0
+          }
 
-            Button {
-              width: (parent.width - parent.spacing) / 2
-              text: "Start daemon"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              bordered: true
-              enabled: !z13.actionBusy && !z13.daemonAvailable
-              onClicked: z13.startDaemon()
-            }
+          Components.LightingPage {
+            id: lightingPage
+            width: parent.width
+            service: z13
+            bar: root.bar
+            visible: root.currentPage === "lighting"
+            height: visible ? implicitHeight : 0
+          }
+
+          Components.HealthPage {
+            id: healthPage
+            width: parent.width
+            service: z13
+            bar: root.bar
+            visible: root.currentPage === "health"
+            height: visible ? implicitHeight : 0
           }
         }
       }
     }
   }
 
-  component InfoRow: Row {
-    property string label: ""
-    property string value: ""
-    width: parent ? parent.width : 0
-    spacing: Style.space(8)
-
-    Text {
-      width: Math.max(0, parent.width * 0.48)
-      text: parent.label
-      color: root.dim
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.bodySmall
-      elide: Text.ElideRight
-    }
-
-    Text {
-      width: Math.max(0, parent.width * 0.52 - parent.spacing)
-      text: parent.value
-      color: root.foreground
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.bodySmall
-      horizontalAlignment: Text.AlignRight
-      elide: Text.ElideRight
-    }
-  }
 }

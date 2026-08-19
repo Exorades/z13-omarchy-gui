@@ -6,6 +6,7 @@ Item {
   id: root
 
   property bool installed: false
+  property bool panelOpen: false
   property string version: ""
   property bool daemonAvailable: false
   property bool subscriptionReady: false
@@ -344,7 +345,7 @@ Item {
   }
 
   Timer {
-    interval: 5000
+    interval: root.panelOpen ? 5000 : 30000
     repeat: true
     running: true
     onTriggered: if (!root.refreshing) root.refresh()
