@@ -37,9 +37,10 @@ Item {
   property var fanCurve: ({ mode: 2, points: [] })
   property var tdp: ({ pl1_spl: 0, pl2_sppt: 0, fppt: 0, apu_sppt: 0, platform_sppt: 0 })
   property var undervolt: ({ cpu_co: 0, active: false, profile: "" })
+  property var actionQueue: []
 
   readonly property bool ready: installed && daemonAvailable
-  readonly property bool actionBusy: actionProcess.running
+  readonly property bool actionBusy: actionProcess.running || actionQueue.length > 0
   readonly property bool busy: actionBusy || refreshing
   readonly property string powerSource: onAC ? "AC" : "Battery"
 
@@ -141,14 +142,28 @@ Item {
     finishQuery()
   }
 
-  function runAction(command, successMessage) {
-    if (actionProcess.running) return false
+  function launchAction(command) {
     actionStdout.buffer = ""
     actionStderr.buffer = ""
-    pendingSuccessMessage = successMessage || "Applied"
-    actionStatus = ""
     actionProcess.command = command
     actionProcess.running = true
+  }
+
+  function runAction(command, successMessage) {
+    if (actionBusy) return false
+    actionQueue = []
+    pendingSuccessMessage = successMessage || "Applied"
+    actionStatus = ""
+    launchAction(command)
+    return true
+  }
+
+  function runActionSequence(commands, successMessage) {
+    if (actionBusy || !Array.isArray(commands) || commands.length === 0) return false
+    actionQueue = commands.slice(1)
+    pendingSuccessMessage = successMessage || "Applied"
+    actionStatus = ""
+    launchAction(commands[0])
     return true
   }
 
@@ -159,6 +174,32 @@ Item {
 
   function setProfile(name) {
     return runAction(["z13ctl", "profile", "--set", String(name)], "Profile applied")
+  }
+
+  function customProfileExists(name) {
+    for (var i = 0; i < customProfiles.length; i++) {
+      if (String(customProfiles[i].name || "") === name) return true
+    }
+    return false
+  }
+
+  function applyPowerPreset(preset) {
+    var config = Model.powerPreset(preset)
+    if (!config) return false
+    if (config.stock === true) return setProfile(config.profile)
+
+    var name = String(config.profile)
+    var commands = []
+    if (!customProfileExists(name))
+      commands.push(["z13ctl", "profile", "--create", name])
+    var tdpCommand = [
+      "z13ctl", "tdp", "--set", String(config.pl1),
+      "--pl1", String(config.pl1), "--pl2", String(config.pl2), "--pl3", String(config.pl3)
+    ]
+    if (profile !== name) tdpCommand = tdpCommand.concat(["--profile", name])
+    commands.push(tdpCommand)
+    commands.push(["z13ctl", "profile", "--set", name])
+    return runActionSequence(commands, Model.profileLabel(name) + " applied")
   }
 
   function createProfile(name) {
@@ -316,11 +357,19 @@ Item {
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: actionStdout.buffer = text }
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: actionStderr.buffer = text }
     onExited: function(exitCode) {
+      if (exitCode === 0 && root.actionQueue.length > 0) {
+        var next = root.actionQueue[0]
+        root.actionQueue = root.actionQueue.slice(1)
+        Qt.callLater(function() { root.launchAction(next) })
+        return
+      }
+
       if (exitCode === 0) {
         root.lastError = ""
         root.actionStatus = root.pendingSuccessMessage
         root.actionFinished(true, root.actionStatus)
       } else {
+        root.actionQueue = []
         root.lastError = Model.elide(actionStderr.buffer || actionStdout.buffer || "z13ctl command failed")
         root.actionStatus = root.lastError
         root.actionFinished(false, root.lastError)

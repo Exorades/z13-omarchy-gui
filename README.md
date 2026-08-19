@@ -39,7 +39,7 @@ The plugin never runs privileged setup commands itself. Missing permissions, dae
 
 ## Usage
 
-- **Power** — select firmware or named custom profiles, set the charge limit, toggle panel overdrive and boot sound, and configure z13ctl AC/battery autoswitching.
+- **Power** — switch directly between 15 W Eco, 40 W Daily, and firmware Performance presets; select any named profile; set the charge limit; toggle panel overdrive and boot sound; and configure AC/battery autoswitching. Eco and Daily cap PL1, PL2, and PL3 at the displayed value.
 - **Tuning** — create and manage custom profiles, set basic or independent PL1/PL2/PL3 limits, edit the eight-point fan curve, and configure Curve Optimizer.
 - **Lighting** — control keyboard and rear-lightbar brightness, effect, speed, and colors together or independently.
 - **Health** — inspect daemon connectivity, hardware permissions, device detection, and optional kernel capabilities.
@@ -47,7 +47,6 @@ The plugin never runs privileged setup commands itself. Missing permissions, dae
 Left-click the bar icon to open the panel. Middle-click refreshes state. When z13ctl owns the Armoury Crate button, pressing it also toggles the panel.
 
 TDP above 75 W requires an explicit second confirmation. The editor mirrors z13ctl's high-TDP fan floor and never applies tuning values while a slider is being dragged.
-
 
 ## Development
 

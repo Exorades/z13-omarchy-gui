@@ -51,6 +51,11 @@ Panel {
     function toggle(): void { root.toggle() }
     function refresh(): string { z13.refresh(); return "ok" }
     function status(): string { return root.statusLine }
+    function setPowerPreset(preset: string): string {
+      var value = String(preset || "").toLowerCase()
+      if (["eco", "daily", "performance"].indexOf(value) < 0) return "unknown preset"
+      return z13.applyPowerPreset(value) ? "queued" : "busy"
+    }
     function openPage(page: string): string {
       var value = String(page || "").toLowerCase()
       if (["power", "tuning", "lighting", "health"].indexOf(value) < 0) return "unknown page"

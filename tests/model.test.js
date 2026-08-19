@@ -85,3 +85,16 @@ test("builds profile choices without duplicating firmware profiles", () => {
     ["", "quiet", "balanced", "performance", "custom", "battery-uv"]
   )
 })
+
+test("defines battery-oriented presets below firmware quiet power", () => {
+  assert.deepEqual(
+    { ...model.powerPreset("eco") },
+    { profile: "eco-15w", pl1: 15, pl2: 15, pl3: 15 }
+  )
+  assert.deepEqual(
+    { ...model.powerPreset("daily") },
+    { profile: "daily-40w", pl1: 40, pl2: 40, pl3: 40 }
+  )
+  assert.equal(model.powerPreset("performance").stock, true)
+  assert.equal(model.powerPreset("unknown"), null)
+})

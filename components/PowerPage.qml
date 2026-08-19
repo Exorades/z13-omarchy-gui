@@ -68,6 +68,59 @@ Item {
       InfoText { label: "Fan"; value: root.service ? root.service.fanRPM + " RPM" : "—" }
     }
 
+    PanelSectionHeader {
+      text: "LOW-POWER PRESETS"
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+    }
+
+    Row {
+      width: parent.width
+      spacing: Style.space(6)
+
+      Button {
+        width: (parent.width - parent.spacing * 2) / 3
+        text: "Eco · 15 W"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        bordered: true
+        active: root.service && root.service.profile === "eco-15w"
+        enabled: root.service && !root.service.actionBusy
+        onClicked: root.service.applyPowerPreset("eco")
+      }
+
+      Button {
+        width: (parent.width - parent.spacing * 2) / 3
+        text: "Daily · 40 W"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        bordered: true
+        active: root.service && root.service.profile === "daily-40w"
+        enabled: root.service && !root.service.actionBusy
+        onClicked: root.service.applyPowerPreset("daily")
+      }
+
+      Button {
+        width: (parent.width - parent.spacing * 2) / 3
+        text: "Perf · 70/86"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        bordered: true
+        active: root.service && root.service.profile === "performance"
+        enabled: root.service && !root.service.actionBusy
+        onClicked: root.service.applyPowerPreset("performance")
+      }
+    }
+
+    Text {
+      width: parent.width
+      text: "Eco and Daily cap PL1, PL2, and PL3 at 15 W or 40 W. Performance keeps the firmware's 70 W sustained / 86 W boost limits. First use creates reusable named z13ctl profiles."
+      color: root.dim
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.Wrap
+    }
+
     PanelSeparator { foreground: root.foreground }
 
     PanelSectionHeader {

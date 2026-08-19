@@ -1,6 +1,11 @@
 .pragma library
 
 var stockProfiles = ["quiet", "balanced", "performance"]
+var powerPresets = {
+  eco: { profile: "eco-15w", pl1: 15, pl2: 15, pl3: 15 },
+  daily: { profile: "daily-40w", pl1: 40, pl2: 40, pl3: 40 },
+  performance: { profile: "performance", stock: true }
+}
 var lightingModes = ["static", "breathe", "cycle", "rainbow", "strobe"]
 var lightingSpeeds = ["slow", "normal", "fast"]
 var colorPresets = [
@@ -35,6 +40,11 @@ function parseJson(value, fallback) {
   }
 }
 
+function powerPreset(value) {
+  var key = String(value || "").toLowerCase()
+  return powerPresets[key] || null
+}
+
 function clampInt(value, minimum, maximum, fallback) {
   var parsed = Number(value)
   if (!isFinite(parsed)) parsed = fallback
@@ -54,6 +64,8 @@ function profileLabel(value) {
   if (profile === "balanced") return "Balanced"
   if (profile === "performance") return "Performance"
   if (profile === "custom") return "Custom"
+  if (profile === "eco-15w") return "Eco · 15 W"
+  if (profile === "daily-40w") return "Daily · 40 W"
   return profile === "" ? "Unknown" : profile
 }
 
