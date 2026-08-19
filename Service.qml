@@ -296,7 +296,7 @@ Item {
   }
 
   function startDaemon() {
-    return runAction(["systemctl", "--user", "start", "z13ctl.socket"], "z13ctl started")
+    return runAction(["systemctl", "--user", "start", "z13ctl.socket", "z13ctl.service"], "z13ctl started")
   }
 
   property string pendingSuccessMessage: "Applied"
@@ -366,6 +366,7 @@ Item {
 
       if (exitCode === 0) {
         root.lastError = ""
+        daemon.reconnectSubscription()
         root.actionStatus = root.pendingSuccessMessage
         root.actionFinished(true, root.actionStatus)
       } else {

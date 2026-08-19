@@ -51,6 +51,7 @@ Panel {
     function toggle(): void { root.toggle() }
     function refresh(): string { z13.refresh(); return "ok" }
     function status(): string { return root.statusLine }
+    function startDaemon(): string { return z13.startDaemon() ? "queued" : "busy" }
     function setPowerPreset(preset: string): string {
       var value = String(preset || "").toLowerCase()
       if (["eco", "daily", "performance"].indexOf(value) < 0) return "unknown preset"
@@ -140,7 +141,7 @@ Panel {
 
           Text {
             width: parent.width
-            visible: z13.actionStatus !== "" || z13.lastError !== ""
+            visible: root.currentPage !== "health" && (z13.actionStatus !== "" || z13.lastError !== "")
             text: z13.actionStatus !== "" ? z13.actionStatus : z13.lastError
             color: z13.lastError !== "" ? (bar ? bar.urgent : Color.urgent) : root.foreground
             font.family: root.fontFamily

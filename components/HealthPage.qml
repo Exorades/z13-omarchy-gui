@@ -71,7 +71,7 @@ Item {
       width: parent.width
       spacing: Style.space(8)
       Button {
-        width: (parent.width - parent.spacing) / 2
+        width: startDaemonButton.visible ? (parent.width - parent.spacing) / 2 : parent.width
         text: root.service && root.service.refreshing ? "Refreshing…" : "Refresh all"
         foreground: root.foreground
         fontFamily: root.fontFamily
@@ -80,12 +80,14 @@ Item {
         onClicked: root.service.refresh()
       }
       Button {
-        width: (parent.width - parent.spacing) / 2
-        text: "Start daemon"
+        id: startDaemonButton
+        visible: root.service && !root.service.daemonAvailable
+        width: visible ? (parent.width - parent.spacing) / 2 : 0
+        text: root.service && root.service.actionBusy ? "Starting daemon…" : "Start daemon"
         foreground: root.foreground
         fontFamily: root.fontFamily
         bordered: true
-        enabled: root.service && !root.service.actionBusy && !root.service.daemonAvailable
+        enabled: visible && !root.service.actionBusy
         onClicked: root.service.startDaemon()
       }
     }
