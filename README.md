@@ -44,6 +44,8 @@ The plugin never runs privileged setup commands itself. Missing permissions, dae
 - **Lighting** — control keyboard and rear-lightbar brightness, effect, speed, and colors together or independently.
 - **Health** — inspect daemon connectivity, hardware permissions, device detection, and optional kernel capabilities.
 
+Autoswitch changes apply immediately. Enabling it with both targets unset selects Performance for AC and creates/selects Eco · 15 W for battery.
+
 Left-click the bar icon to open the panel. Middle-click refreshes state. When z13ctl owns the Armoury Crate button, pressing it also toggles the panel.
 
 TDP above 75 W requires an explicit second confirmation. The editor mirrors z13ctl's high-TDP fan floor and never applies tuning values while a slider is being dragged.

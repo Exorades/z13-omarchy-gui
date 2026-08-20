@@ -15,6 +15,7 @@ Item {
   property bool autoswitchDraft: false
   property string acDraft: ""
   property string batteryDraft: ""
+  property bool autoswitchPending: false
   readonly property var profiles: Model.profileOptions(service ? service.customProfiles : [], false)
   readonly property var autoswitchProfiles: Model.profileOptions(service ? service.customProfiles : [], true)
   readonly property bool inputActive: profileDropdown.popupOpen || acDropdown.popupOpen || batteryDropdown.popupOpen
@@ -28,11 +29,40 @@ Item {
     batteryDraft = service.autoswitch && service.autoswitch.battery ? String(service.autoswitch.battery) : ""
   }
 
+  function toggleAutoswitch() {
+    if (!service || service.actionBusy) return
+    var next = !autoswitchDraft
+    var ac = acDraft
+    var battery = batteryDraft
+    if (next && ac === "" && battery === "") {
+      ac = "performance"
+      battery = "eco-15w"
+    }
+    autoswitchDraft = next
+    acDraft = ac
+    batteryDraft = battery
+    autoswitchPending = true
+    service.configureAutoswitch(next, ac, battery)
+  }
+
+  function updateAutoswitchTargets(ac, battery) {
+    if (!service || service.actionBusy) return
+    acDraft = String(ac || "")
+    batteryDraft = String(battery || "")
+    autoswitchPending = true
+    service.configureAutoswitch(autoswitchDraft, acDraft, batteryDraft)
+  }
+
   Connections {
     target: root.service
-    function onAutoswitchChanged() { root.syncAutoswitch() }
+    function onAutoswitchChanged() { if (!root.autoswitchPending) root.syncAutoswitch() }
     function onBatteryLimitChanged() {
       if (root.service && root.service.batteryLimit > 0) root.chargeDraft = root.service.batteryLimit
+    }
+    function onActionFinished(success, _) {
+      if (!root.autoswitchPending) return
+      root.autoswitchPending = false
+      if (!success) root.syncAutoswitch()
     }
   }
 
@@ -198,8 +228,8 @@ Item {
       title: "Enable z13ctl autoswitch"
       detail: "Apply selected profiles when the power source changes"
       checked: root.autoswitchDraft
-      busy: false
-      onToggleRequested: root.autoswitchDraft = !root.autoswitchDraft
+      busy: root.service && root.service.actionBusy
+      onToggleRequested: root.toggleAutoswitch()
     }
 
     Row {
@@ -214,7 +244,8 @@ Item {
         options: root.autoswitchProfiles
         foreground: root.foreground
         fontFamily: root.fontFamily
-        onChanged: function(next) { root.acDraft = next }
+        enabled: root.service && !root.service.actionBusy
+        onChanged: function(next) { root.updateAutoswitchTargets(next, root.batteryDraft) }
       }
 
       Dropdown {
@@ -225,7 +256,8 @@ Item {
         options: root.autoswitchProfiles
         foreground: root.foreground
         fontFamily: root.fontFamily
-        onChanged: function(next) { root.batteryDraft = next }
+        enabled: root.service && !root.service.actionBusy
+        onChanged: function(next) { root.updateAutoswitchTargets(root.acDraft, next) }
       }
     }
 
@@ -238,14 +270,13 @@ Item {
       wrapMode: Text.Wrap
     }
 
-    Button {
+    Text {
       width: parent.width
-      text: "Apply autoswitch settings"
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-      bordered: true
-      enabled: root.service && !root.service.actionBusy
-      onClicked: if (root.service) root.service.configureAutoswitch(root.autoswitchDraft, root.acDraft, root.batteryDraft)
+      text: "Changes apply immediately. Enabling with both targets unset defaults to Performance on AC and Eco · 15 W on battery."
+      color: root.dim
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      wrapMode: Text.Wrap
     }
   }
 

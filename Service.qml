@@ -183,21 +183,31 @@ Item {
     return false
   }
 
+  function presetProfileCommands(name, updateExisting) {
+    var config = Model.powerPresetForProfile(name)
+    if (!config || config.stock === true) return []
+
+    var exists = customProfileExists(name)
+    var commands = []
+    if (!exists) commands.push(["z13ctl", "profile", "--create", name])
+    if (!exists || updateExisting === true) {
+      var tdpCommand = [
+        "z13ctl", "tdp", "--set", String(config.pl1),
+        "--pl1", String(config.pl1), "--pl2", String(config.pl2), "--pl3", String(config.pl3)
+      ]
+      if (profile !== name) tdpCommand = tdpCommand.concat(["--profile", name])
+      commands.push(tdpCommand)
+    }
+    return commands
+  }
+
   function applyPowerPreset(preset) {
     var config = Model.powerPreset(preset)
     if (!config) return false
     if (config.stock === true) return setProfile(config.profile)
 
     var name = String(config.profile)
-    var commands = []
-    if (!customProfileExists(name))
-      commands.push(["z13ctl", "profile", "--create", name])
-    var tdpCommand = [
-      "z13ctl", "tdp", "--set", String(config.pl1),
-      "--pl1", String(config.pl1), "--pl2", String(config.pl2), "--pl3", String(config.pl3)
-    ]
-    if (profile !== name) tdpCommand = tdpCommand.concat(["--profile", name])
-    commands.push(tdpCommand)
+    var commands = presetProfileCommands(name, true)
     commands.push(["z13ctl", "profile", "--set", name])
     return runActionSequence(commands, Model.profileLabel(name) + " applied")
   }
@@ -215,9 +225,22 @@ Item {
   }
 
   function configureAutoswitch(enabled, ac, battery) {
-    var command = ["z13ctl", "autoswitch", "--ac", String(ac || ""), "--battery", String(battery || "")]
+    var acTarget = String(ac || "")
+    var batteryTarget = String(battery || "")
+    if (enabled && acTarget === "" && batteryTarget === "") {
+      acTarget = "performance"
+      batteryTarget = "eco-15w"
+    }
+
+    var commands = []
+    if (enabled) {
+      commands = commands.concat(presetProfileCommands(acTarget, false))
+      commands = commands.concat(presetProfileCommands(batteryTarget, false))
+    }
+    var command = ["z13ctl", "autoswitch", "--ac", acTarget, "--battery", batteryTarget]
     command.push(enabled ? "--on" : "--off")
-    return runAction(command, enabled ? "Autoswitch enabled" : "Autoswitch disabled")
+    commands.push(command)
+    return runActionSequence(commands, enabled ? "Autoswitch enabled" : "Autoswitch disabled")
   }
 
   function setBatteryLimit(value) {

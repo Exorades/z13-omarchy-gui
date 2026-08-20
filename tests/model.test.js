@@ -97,4 +97,7 @@ test("defines battery-oriented presets below firmware quiet power", () => {
   )
   assert.equal(model.powerPreset("performance").stock, true)
   assert.equal(model.powerPreset("unknown"), null)
+  assert.equal(model.powerPresetForProfile("eco-15w").pl1, 15)
+  assert.equal(model.powerPresetForProfile("daily-40w").pl1, 40)
+  assert.equal(model.powerPresetForProfile("unknown"), null)
 })

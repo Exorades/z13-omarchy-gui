@@ -45,6 +45,14 @@ function powerPreset(value) {
   return powerPresets[key] || null
 }
 
+function powerPresetForProfile(profile) {
+  var name = String(profile || "")
+  for (var key in powerPresets) {
+    if (powerPresets[key].profile === name) return powerPresets[key]
+  }
+  return null
+}
+
 function clampInt(value, minimum, maximum, fallback) {
   var parsed = Number(value)
   if (!isFinite(parsed)) parsed = fallback

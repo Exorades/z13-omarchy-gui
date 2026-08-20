@@ -57,6 +57,12 @@ Panel {
       if (["eco", "daily", "performance"].indexOf(value) < 0) return "unknown preset"
       return z13.applyPowerPreset(value) ? "queued" : "busy"
     }
+    function setAutoswitch(enabled: string, ac: string, battery: string): string {
+      var value = String(enabled || "").toLowerCase()
+      if (value !== "true" && value !== "false" && value !== "on" && value !== "off") return "invalid state"
+      var on = value === "true" || value === "on"
+      return z13.configureAutoswitch(on, ac, battery) ? "queued" : "busy"
+    }
     function openPage(page: string): string {
       var value = String(page || "").toLowerCase()
       if (["power", "tuning", "lighting", "health"].indexOf(value) < 0) return "unknown page"
